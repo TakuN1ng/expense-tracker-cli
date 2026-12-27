@@ -1,0 +1,42 @@
+name: Generate API Documentation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pdoc
+        run: pip install pdoc
+
+      - name: Generate HTML API documentation
+        run: |
+          PYTHONPATH=src pdoc -o docs expense_tracker
+
+      - name: Verify documentation files and write summary
+        run: |
+          test -f docs/index.html
+          echo "## Generated API Documentation Files" >> "$GITHUB_STEP_SUMMARY"
+          find docs -type f | sort >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload API documentation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-docs-html
+          path: docs/
